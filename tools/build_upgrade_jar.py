@@ -144,6 +144,8 @@ def build(args):
             langs["en_us"][key] = f"Level {level} Ghost Ball Upgrade Template"
             langs["ko_kr"][key] = f"레벨{level} 고스트볼 강화 형판"
         langs["en_us"].update({
+            "gui.ghost_apartment.egg": "Egg",
+            "gui.ghost_apartment.cube": "Cube",
             "item.ghost_apartment.charged_ghost_egg": "Charged Ally Ghost Spawn Egg",
             "message.ghost_apartment.charged_egg": "Created a charged ally ghost spawn egg.",
         })
