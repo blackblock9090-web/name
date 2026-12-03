@@ -1,4 +1,4 @@
-"""Add the level-two and level-three smithing upgrades to the published 0.2.0 JAR."""
+"""Add the Ghost Ball template progression and smithing upgrades to the 0.2.0 JAR."""
 
 import argparse
 import hashlib
@@ -14,6 +14,8 @@ BASE_SHA256 = "c552968a9f7498abdcbb8b458fb6e26c910b39eaac410d60c7ff6005a4670c69"
 MOD_CLASS = "dev/ghostapartment/GhostApartment.class"
 ASSETS = "assets/ghost_apartment"
 RECIPES = "data/ghost_apartment/recipes"
+TEMPLATE = "ghost_ball_upgrade_template"
+GHOST_STONE = "ghost_apartment:ghost_stone"
 TOOLS = Path(__file__).resolve().parent
 
 
@@ -44,13 +46,21 @@ def build(args):
             ["java", "-cp", args.asm_classpath, str(TOOLS / "AddUpgradeTemplates.java"), str(class_file)],
             check=True,
         )
-        replacements = {MOD_CLASS: class_file.read_bytes()}
+        replacements = {
+            MOD_CLASS: class_file.read_bytes(),
+            f"{RECIPES}/{TEMPLATE}.json": json_bytes({
+                "type": "create:haunting",
+                "conditions": [{"type": "forge:mod_loaded", "modid": "create"}],
+                "ingredients": [{"item": GHOST_STONE}],
+                "results": [{"item": f"ghost_apartment:{TEMPLATE}"}],
+            }),
+        }
         langs = {
             lang: json.loads(original.read(f"{ASSETS}/lang/{lang}.json"))
             for lang in ("en_us", "ko_kr")
         }
-        for level, variant in ((2, "double_x"), (3, "z")):
-            template = f"ghost_ball_upgrade_template_{level}"
+        for level, variant, previous in ((2, "double_x", TEMPLATE), (3, "z", f"{TEMPLATE}_2")):
+            template = f"{TEMPLATE}_{level}"
             result = f"ghost_ball_{variant}_red"
             model = f"{ASSETS}/models/item/{template}.json"
             existing_result_model = f"{ASSETS}/models/item/{result}.json"
@@ -61,11 +71,22 @@ def build(args):
                 "textures": {"layer0": f"ghost_apartment:item/{template}"},
             })
             replacements[f"{ASSETS}/textures/item/{template}.png"] = texture_bytes(level)
+            replacements[f"{RECIPES}/{template}.json"] = json_bytes({
+                "type": "minecraft:crafting_shaped",
+                "category": "misc",
+                "pattern": ["#T#", "#S#", "###"],
+                "key": {
+                    "#": {"item": "minecraft:diamond"},
+                    "T": {"item": f"ghost_apartment:{previous}"},
+                    "S": {"item": GHOST_STONE},
+                },
+                "result": {"item": f"ghost_apartment:{template}", "count": 2},
+            })
             replacements[f"{RECIPES}/ghost_ball_{variant}.json"] = json_bytes({
                 "type": "minecraft:smithing_transform",
                 "template": {"item": f"ghost_apartment:{template}"},
                 "base": {"item": "ghost_apartment:ghost_ball_x"},
-                "addition": {"item": "ghost_apartment:ghost_stone"},
+                "addition": {"item": GHOST_STONE},
                 "result": {"item": f"ghost_apartment:{result}"},
             })
             key = f"item.ghost_apartment.{template}"
