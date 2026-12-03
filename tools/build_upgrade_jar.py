@@ -32,6 +32,34 @@ def texture_bytes(level):
     return texture
 
 
+def compile_z_recipe(forge_server, workdir):
+    libraries = forge_server / "libraries"
+    version = "1.20.1-47.4.0"
+    forge = libraries / "net/minecraftforge/forge" / version
+    legacy_prefix = "-DlegacyClassPath="
+    arguments = (forge / "unix_args.txt").read_text(encoding="utf-8").splitlines()
+    legacy = next(line.removeprefix(legacy_prefix) for line in arguments if line.startswith(legacy_prefix))
+    minecraft = "1.20.1-20230612.114412"
+    classpath = [
+        forge / f"forge-{version}-server.jar",
+        libraries / f"net/minecraft/server/{minecraft}/server-{minecraft}-srg.jar",
+        forge / f"forge-{version}-universal.jar",
+        libraries / f"net/minecraftforge/fmlcore/{version}/fmlcore-{version}.jar",
+        libraries / f"net/minecraftforge/javafmllanguage/{version}/javafmllanguage-{version}.jar",
+        *(forge_server / path for path in legacy.split(":")),
+    ]
+    subprocess.run(
+        ["java", "-m", "jdk.compiler/com.sun.tools.javac.Main", "-source", "17", "-target", "17",
+         "-Xlint:-options", "-proc:none", "-classpath", os.pathsep.join(map(str, classpath)),
+         "-d", str(workdir), str(TOOLS / "ZCopyRecipe.java")],
+        check=True,
+    )
+    return {
+        path.relative_to(workdir).as_posix(): path.read_bytes()
+        for path in sorted(workdir.glob("dev/ghostapartment/ZCopyRecipe*.class"))
+    }
+
+
 def build(args):
     if hashlib.sha256(args.base.read_bytes()).hexdigest() != BASE_SHA256:
         raise ValueError("Use the published Ghost Apartment 0.2.0 JAR from this repository.")
@@ -48,6 +76,17 @@ def build(args):
         )
         replacements = {
             MOD_CLASS: class_file.read_bytes(),
+            **compile_z_recipe(args.forge_server, workdir),
+            f"{RECIPES}/ghost_ball_z_blue.json": json_bytes({
+                "type": "ghost_apartment:z_copy",
+                "category": "misc",
+                "pattern": ["SSS", "SZS", "SSS"],
+                "key": {
+                    "S": {"item": GHOST_STONE},
+                    "Z": {"item": "ghost_apartment:ghost_ball_z_red"},
+                },
+                "result": {"item": "ghost_apartment:ghost_ball_z_blue", "count": 1},
+            }),
             f"{RECIPES}/{TEMPLATE}.json": json_bytes({
                 "type": "create:haunting",
                 "conditions": [{"type": "forge:mod_loaded", "modid": "create"}],
@@ -110,6 +149,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", type=Path, required=True, help="Original 0.2.0 JAR")
     parser.add_argument("--output", type=Path, required=True, help="Updated JAR path")
+    parser.add_argument("--forge-server", type=Path, required=True, help="Forge 47.4.0 server installation")
     parser.add_argument("--asm-classpath", required=True, help=f"Paths to ASM and ASM Tree JARs separated by {os.pathsep!r}")
     args = parser.parse_args()
     try:

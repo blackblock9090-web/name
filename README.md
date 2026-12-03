@@ -23,14 +23,19 @@ Minecraft Java 1.20.1, Forge 47.4.0, Java 17용 팬 모드다. 강화 기능을 
 
 형판 텍스처는 제공된 이미지를 참고해 64×64 PNG로 만들었다.
 
+## 파란 고스트볼 Z
+
+제작대 중앙에 빨간 고스트볼 Z 1개를 놓고 나머지 8칸을 고스트석으로 채운다. 결과 칸에서 파란 고스트볼 Z 1개를 꺼내면 고스트석 8개가 소모되고 빨간 고스트볼 Z는 중앙에 남는다. 빨간 Z와 파란 Z를 양손에 하나씩 들고 Shift+우클릭하면 Z 합체 창이 열린다.
+
 ## 빌드
 
-저장소의 `ghost_apartment-0.2.0.jar`를 바탕으로 강화 버전을 빌드한다. JDK 17 이상, Python 3.10 이상, ASM Core 및 ASM Tree 9.8 JAR가 필요하다.
+저장소의 `ghost_apartment-0.2.0.jar`를 바탕으로 강화 버전을 빌드한다. JDK 17 이상, Python 3.10 이상, ASM Core 및 ASM Tree 9.8 JAR, 그리고 Forge 47.4.0 설치 프로그램의 서버 설치 폴더가 필요하다. 서버 실행은 필요하지 않다.
 
 ```sh
 python tools/build_upgrade_jar.py \
   --base ghost_apartment-0.2.0.jar \
   --output ghost_apartment-0.2.0-smithing.jar \
+  --forge-server "./forge-server" \
   --asm-classpath "asm-9.8.jar:asm-tree-9.8.jar"
 ```
 
