@@ -81,6 +81,9 @@ def build(args):
         replacements = {
             MOD_CLASS: class_file.read_bytes(),
             MENU_CLASS: menu_file.read_bytes(),
+            f"{ASSETS}/textures/gui/summon_z.png": (
+                TOOLS.parent / "textures/gui/summon_z.png"
+            ).read_bytes(),
             **compile_additions(args.forge_server, workdir, args.base),
             f"{ASSETS}/models/item/charged_ghost_egg.json": json_bytes({
                 "parent": "minecraft:item/generated",
