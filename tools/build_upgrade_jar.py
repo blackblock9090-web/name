@@ -2,15 +2,12 @@
 
 import argparse
 import hashlib
-import io
 import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
-from zipfile import ZIP_DEFLATED, ZipFile
-
-from PIL import Image
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 BASE_SHA256 = "c552968a9f7498abdcbb8b458fb6e26c910b39eaac410d60c7ff6005a4670c69"
@@ -24,14 +21,13 @@ def json_bytes(data):
     return (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
 
-def texture_bytes(path):
-    with Image.open(path) as source:
-        if source.format != "PNG" or source.width != source.height:
-            raise ValueError(f"Expected a square PNG texture: {path}")
-        texture = source.convert("RGBA").resize((64, 64), Image.Resampling.NEAREST)
-        encoded = io.BytesIO()
-        texture.save(encoded, format="PNG")
-        return encoded.getvalue()
+def texture_bytes(level):
+    path = TOOLS.parent / "textures" / f"level-{level}.png"
+    texture = path.read_bytes()
+    png_64x64 = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00@\x00\x00\x00@"
+    if not texture.startswith(png_64x64):
+        raise ValueError(f"Expected a 64×64 PNG texture: {path}")
+    return texture
 
 
 def build(args):
@@ -53,12 +49,9 @@ def build(args):
             lang: json.loads(original.read(f"{ASSETS}/lang/{lang}.json"))
             for lang in ("en_us", "ko_kr")
         }
-        for level, variant, color, artwork in (
-            (2, "double_x", args.double_x_color, args.level_two),
-            (3, "z", args.z_color, args.level_three),
-        ):
+        for level, variant in ((2, "double_x"), (3, "z")):
             template = f"ghost_ball_upgrade_template_{level}"
-            result = f"ghost_ball_{variant}_{color}"
+            result = f"ghost_ball_{variant}_red"
             model = f"{ASSETS}/models/item/{template}.json"
             existing_result_model = f"{ASSETS}/models/item/{result}.json"
             if existing_result_model not in original.namelist():
@@ -67,7 +60,7 @@ def build(args):
                 "parent": "minecraft:item/generated",
                 "textures": {"layer0": f"ghost_apartment:item/{template}"},
             })
-            replacements[f"{ASSETS}/textures/item/{template}.png"] = texture_bytes(artwork)
+            replacements[f"{ASSETS}/textures/item/{template}.png"] = texture_bytes(level)
             replacements[f"{RECIPES}/ghost_ball_{variant}.json"] = json_bytes({
                 "type": "minecraft:smithing_transform",
                 "template": {"item": f"ghost_apartment:{template}"},
@@ -86,8 +79,9 @@ def build(args):
             for member in original.infolist():
                 if member.filename not in replacements:
                     output.writestr(member, original.read(member))
+            build_date = original.getinfo(MOD_CLASS).date_time
             for path, data in replacements.items():
-                output.writestr(path, data)
+                output.writestr(ZipInfo(path, build_date), data, compress_type=ZIP_DEFLATED)
         pending.replace(args.output)
 
 
@@ -95,10 +89,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", type=Path, required=True, help="Original 0.2.0 JAR")
     parser.add_argument("--output", type=Path, required=True, help="Updated JAR path")
-    parser.add_argument("--level-two", type=Path, required=True, help="Double X template PNG")
-    parser.add_argument("--level-three", type=Path, required=True, help="Z template PNG")
-    parser.add_argument("--double-x-color", choices=("blue", "red"), required=True)
-    parser.add_argument("--z-color", choices=("blue", "red"), required=True)
     parser.add_argument("--asm-classpath", required=True, help=f"Paths to ASM and ASM Tree JARs separated by {os.pathsep!r}")
     args = parser.parse_args()
     try:
