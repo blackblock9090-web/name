@@ -80,7 +80,7 @@ def build(args):
                     "T": {"item": f"ghost_apartment:{previous}"},
                     "S": {"item": GHOST_STONE},
                 },
-                "result": {"item": f"ghost_apartment:{template}", "count": 2},
+                "result": {"item": f"ghost_apartment:{template}", "count": 1},
             })
             replacements[f"{RECIPES}/ghost_ball_{variant}.json"] = json_bytes({
                 "type": "minecraft:smithing_transform",
