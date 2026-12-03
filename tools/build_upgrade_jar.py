@@ -11,6 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 BASE_SHA256 = "c552968a9f7498abdcbb8b458fb6e26c910b39eaac410d60c7ff6005a4670c69"
+MENU_CLASS = "dev/ghostapartment/GhostMenu.class"
 MOD_CLASS = "dev/ghostapartment/GhostApartment.class"
 ASSETS = "assets/ghost_apartment"
 RECIPES = "data/ghost_apartment/recipes"
@@ -32,7 +33,7 @@ def texture_bytes(level):
     return texture
 
 
-def compile_z_recipe(forge_server, workdir):
+def compile_additions(forge_server, workdir, base):
     libraries = forge_server / "libraries"
     version = "1.20.1-47.4.0"
     forge = libraries / "net/minecraftforge/forge" / version
@@ -41,6 +42,7 @@ def compile_z_recipe(forge_server, workdir):
     legacy = next(line.removeprefix(legacy_prefix) for line in arguments if line.startswith(legacy_prefix))
     minecraft = "1.20.1-20230612.114412"
     classpath = [
+        base,
         forge / f"forge-{version}-server.jar",
         libraries / f"net/minecraft/server/{minecraft}/server-{minecraft}-srg.jar",
         forge / f"forge-{version}-universal.jar",
@@ -51,12 +53,12 @@ def compile_z_recipe(forge_server, workdir):
     subprocess.run(
         ["java", "-m", "jdk.compiler/com.sun.tools.javac.Main", "-source", "17", "-target", "17",
          "-Xlint:-options", "-proc:none", "-classpath", os.pathsep.join(map(str, classpath)),
-         "-d", str(workdir), str(TOOLS / "ZCopyRecipe.java")],
+         "-d", str(workdir), str(TOOLS / "ZCopyRecipe.java"), str(TOOLS / "ChargedGhostEgg.java")],
         check=True,
     )
     return {
         path.relative_to(workdir).as_posix(): path.read_bytes()
-        for path in sorted(workdir.glob("dev/ghostapartment/ZCopyRecipe*.class"))
+        for path in sorted(workdir.glob("dev/ghostapartment/*.class"))
     }
 
 
@@ -70,13 +72,20 @@ def build(args):
         workdir = Path(temporary)
         class_file = workdir / "GhostApartment.class"
         class_file.write_bytes(original.read(MOD_CLASS))
+        menu_file = workdir / "GhostMenu.class"
+        menu_file.write_bytes(original.read(MENU_CLASS))
         subprocess.run(
-            ["java", "-cp", args.asm_classpath, str(TOOLS / "AddUpgradeTemplates.java"), str(class_file)],
+            ["java", "-cp", args.asm_classpath, str(TOOLS / "AddUpgradeTemplates.java"), str(class_file), str(menu_file)],
             check=True,
         )
         replacements = {
             MOD_CLASS: class_file.read_bytes(),
-            **compile_z_recipe(args.forge_server, workdir),
+            MENU_CLASS: menu_file.read_bytes(),
+            **compile_additions(args.forge_server, workdir, args.base),
+            f"{ASSETS}/models/item/charged_ghost_egg.json": json_bytes({
+                "parent": "minecraft:item/generated",
+                "textures": {"layer0": "minecraft:item/spawn_egg", "layer1": "minecraft:item/spawn_egg_overlay"},
+            }),
             f"{RECIPES}/ghost_ball_z_blue.json": json_bytes({
                 "type": "ghost_apartment:z_copy",
                 "category": "misc",
@@ -131,6 +140,14 @@ def build(args):
             key = f"item.ghost_apartment.{template}"
             langs["en_us"][key] = f"Level {level} Ghost Ball Upgrade Template"
             langs["ko_kr"][key] = f"레벨{level} 고스트볼 강화 형판"
+        langs["en_us"].update({
+            "item.ghost_apartment.charged_ghost_egg": "Charged Ally Ghost Spawn Egg",
+            "message.ghost_apartment.charged_egg": "Created a charged ally ghost spawn egg.",
+        })
+        langs["ko_kr"].update({
+            "item.ghost_apartment.charged_ghost_egg": "속성 아군 귀신 생성 알",
+            "message.ghost_apartment.charged_egg": "속성 아군 귀신 생성 알을 만들었습니다.",
+        })
         for lang, entries in langs.items():
             replacements[f"{ASSETS}/lang/{lang}.json"] = json_bytes(entries)
 

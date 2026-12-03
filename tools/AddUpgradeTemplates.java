@@ -7,7 +7,11 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.FrameNode;
+import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -58,6 +62,44 @@ class AddUpgradeTemplates {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         mod.accept(writer);
         Files.write(classFile, writer.toByteArray());
+        patchSummon(Path.of(args[1]));
+    }
+
+    private static void patchSummon(Path classFile) throws Exception {
+        ClassNode menu = new ClassNode();
+        new ClassReader(Files.readAllBytes(classFile)).accept(menu, 0);
+        MethodNode button = method(menu, "m_6366_", "(Lnet/minecraft/world/entity/player/Player;I)Z");
+        for (var instruction : button.instructions) {
+            if (instruction instanceof MethodInsnNode check && menu.name.equals(check.owner)
+                    && "ready".equals(check.name) && "()Z".equals(check.desc)
+                    && check.getNext() instanceof JumpInsnNode success && success.getOpcode() == IFNE) {
+                var start = success.label.getNext();
+                while (start != null && start.getOpcode() < 0) {
+                    start = start.getNext();
+                }
+                if (!(start instanceof VarInsnNode owner) || owner.getOpcode() != ALOAD) {
+                    break;
+                }
+                LabelNode summon = new LabelNode();
+                InsnList pack = new InsnList();
+                pack.add(new VarInsnNode(ALOAD, owner.var));
+                pack.add(new VarInsnNode(ALOAD, 0));
+                pack.add(new FieldInsnNode(GETFIELD, menu.name, "inputs", "Lnet/minecraft/world/SimpleContainer;"));
+                pack.add(new MethodInsnNode(INVOKESTATIC, "dev/ghostapartment/ChargedGhostEgg", "pack",
+                        "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/SimpleContainer;)Z"));
+                pack.add(new JumpInsnNode(IFEQ, summon));
+                pack.add(new InsnNode(ICONST_1));
+                pack.add(new InsnNode(IRETURN));
+                pack.add(summon);
+                pack.add(new FrameNode(F_SAME, 0, null, 0, null));
+                button.instructions.insertBefore(start, pack);
+                ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+                menu.accept(writer);
+                Files.write(classFile, writer.toByteArray());
+                return;
+            }
+        }
+        throw new IllegalArgumentException("Missing validated summon button entry");
     }
 
     private static MethodNode method(ClassNode mod, String name, String descriptor) {
