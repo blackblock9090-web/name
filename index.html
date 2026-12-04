@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#303b34">
+  <title>기억의 인벤토리 · Memory Inventory</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="masthead">
+      <div class="brand">
+        <span class="brand-icon" data-icon="chest" aria-hidden="true"></span>
+        <div>
+          <p class="subtitle" lang="en">Memory Inventory</p>
+          <h1>기억의 인벤토리</h1>
+        </div>
+      </div>
+      <div class="memory-count" aria-live="polite">
+        <span>저장된 기억</span>
+        <strong><span id="memory-count">0</span><small>개</small></strong>
+      </div>
+    </header>
+
+    <section class="inventory" aria-labelledby="inventory-title">
+      <div class="toolbar">
+        <h2 id="inventory-title"><span class="grid-icon" aria-hidden="true"></span>인벤토리</h2>
+        <label class="search">
+          <span class="search-icon" aria-hidden="true"></span>
+          <span class="sr-only">기억 검색</span>
+          <input id="search" type="search" placeholder="제목이나 내용으로 검색" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="filter-row">
+        <div id="filters" class="filters" role="group" aria-label="카테고리 필터"></div>
+        <p id="result-count" class="result-count" role="status"></p>
+      </div>
+
+      <div class="slot-frame">
+        <div id="slots" class="slots" role="group" aria-label="인벤토리 슬롯"></div>
+      </div>
+
+      <section id="detail" class="detail" aria-labelledby="detail-title">
+        <div id="detail-icon" class="detail-icon" aria-hidden="true"></div>
+        <div class="detail-copy">
+          <p id="detail-category" class="detail-category" hidden></p>
+          <h3 id="detail-title">기억을 선택하세요</h3>
+          <p id="detail-content">아이템을 누르면 기억의 내용을 볼 수 있어요.</p>
+        </div>
+        <div id="detail-actions" class="detail-actions" hidden>
+          <button id="edit-memory" class="button secondary" type="button">수정</button>
+          <button id="delete-memory" class="button danger-outline" type="button">삭제</button>
+        </div>
+      </section>
+
+      <div class="inventory-bottom">
+        <p>빈 슬롯을 눌러도 기억을 추가할 수 있어요.</p>
+        <button id="add-memory" class="button primary" type="button"><span class="plus-icon" aria-hidden="true"></span>새 기억 추가</button>
+      </div>
+      <p id="storage-message" class="error" role="alert" hidden></p>
+    </section>
+
+    <footer class="footer">
+      <span aria-hidden="true"></span>
+      <p>오늘의 기억을 보관하고, 내일의 나에게 전달하세요.</p>
+      <span aria-hidden="true"></span>
+    </footer>
+  </main>
+
+  <dialog id="memory-dialog" aria-labelledby="form-title">
+    <form id="memory-form">
+      <div class="dialog-heading">
+        <h2 id="form-title">새 기억 추가</h2>
+        <button id="close-form" class="close-button" type="button" aria-label="닫기">×</button>
+      </div>
+      <label for="memory-title">제목</label>
+      <input id="memory-title" name="title" type="text" placeholder="무엇을 기억할까요?" required autofocus>
+      <label for="memory-category">카테고리</label>
+      <select id="memory-category" name="category" required></select>
+      <label for="memory-content">내용</label>
+      <textarea id="memory-content" name="content" rows="5" placeholder="기억에 남겨 둘 내용을 적어 주세요." required></textarea>
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="cancel-form" class="button secondary" type="button">취소</button>
+        <button class="button primary" type="submit">기억 저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <div class="dialog-heading">
+      <h2 id="delete-title">기억을 삭제할까요?</h2>
+    </div>
+    <p id="delete-description"></p>
+    <p id="delete-error" class="error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button id="cancel-delete" class="button secondary" type="button" autofocus>취소</button>
+      <button id="confirm-delete" class="button danger" type="button">삭제</button>
+    </div>
+  </dialog>
+</body>
+</html>
